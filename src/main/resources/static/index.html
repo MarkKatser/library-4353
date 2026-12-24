@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Библиотека</title>
+    <style>
+        body {
+            font-family: "Times New Roman", Times, serif;
+            margin: 0;
+            color: #1a1a1a;
+            background: #f3f1eb;
+        }
+        header {
+            background: #1f3a5f;
+            color: #fff;
+            padding: 18px 32px 16px;
+        }
+        header h1 { font-size: 26px; margin: 0 0 4px; font-weight: bold; }
+        header p { margin: 0; color: #d5deea; }
+        main { max-width: 980px; margin: 22px auto 40px; padding: 0 20px; }
+        .card {
+            background: #fff;
+            border: 1px solid #c9c3b6;
+            padding: 16px 18px 14px;
+            margin-bottom: 16px;
+        }
+        form { margin: 0; }
+        .row { margin: 0 0 8px; }
+        label { display: inline-block; width: 80px; }
+        input {
+            font-family: Consolas, monospace;
+            padding: 5px 7px;
+            width: 260px;
+            border: 1px solid #8a8478;
+        }
+        button {
+            font-family: "Times New Roman", Times, serif;
+            padding: 5px 16px;
+            margin-right: 8px;
+            border: 1px solid #1f3a5f;
+            background: #1f3a5f;
+            color: #fff;
+            cursor: pointer;
+        }
+        button.ghost { background: #fff; color: #1f3a5f; }
+        table { border-collapse: collapse; width: 100%; background: #fff; }
+        th, td { border: 1px solid #333; padding: 7px 8px; text-align: left; }
+        th { background: #ece7dc; }
+        #msg { margin: 0 0 10px; }
+        .ok { color: #145a32; }
+        .err { color: #922b21; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Система управления библиотекой</h1>
+    </header>
+    <main>
+        <div class="card">
+            <form id="loginForm">
+                <div class="row"><label>Email</label><input id="email" value="admin@library.com"></div>
+                <div class="row"><label>Пароль</label><input id="password" type="password" value="password123"></div>
+                <p>
+                    <button type="submit">Войти</button>
+                    <button type="button" class="ghost" id="logoutBtn">Выйти</button>
+                </p>
+            </form>
+            <div id="msg">Войдите, чтобы увидеть список книг.</div>
+        </div>
+
+        <table id="catalog" hidden>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Название</th>
+                    <th>ISBN</th>
+                    <th>Автор</th>
+                    <th>Категория</th>
+                    <th>Копий</th>
+                </tr>
+            </thead>
+            <tbody id="books"></tbody>
+        </table>
+    </main>
+
+    <script>
+        const msg = document.getElementById('msg');
+        const booksBody = document.getElementById('books');
+        const catalog = document.getElementById('catalog');
+
+        async function loadBooks() {
+            const res = await fetch('/api/books', { credentials: 'include' });
+            if (res.status === 401) {
+                msg.textContent = 'Войдите, чтобы увидеть список книг.';
+                msg.className = '';
+                booksBody.innerHTML = '';
+                catalog.hidden = true;
+                return;
+            }
+            const data = await res.json();
+            msg.textContent = 'Книг в каталоге: ' + data.length;
+            msg.className = 'ok';
+            catalog.hidden = false;
+            booksBody.innerHTML = data.map(b =>
+                `<tr>
+                    <td>${b.id}</td>
+                    <td>${b.title}</td>
+                    <td>${b.isbn}</td>
+                    <td>${b.authorName || ''}</td>
+                    <td>${b.categoryName || ''}</td>
+                    <td>${b.availableCopies}</td>
+                </tr>`
+            ).join('');
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const res = await fetch('/api/auth/login', {
+                method: 'POST',
+                credentials: 'include',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    email: document.getElementById('email').value,
+                    password: document.getElementById('password').value
+                })
+            });
+            if (!res.ok) {
+                msg.textContent = 'Неверный email или пароль';
+                msg.className = 'err';
+                return;
+            }
+            await loadBooks();
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+            booksBody.innerHTML = '';
+            catalog.hidden = true;
+            msg.textContent = 'Вы вышли из системы.';
+            msg.className = '';
+        });
+
+        loadBooks();
+    </script>
+</body>
+</html>
