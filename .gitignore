@@ -26,8 +26,6 @@ build/
 *.db
 *.mv.db
 *.trace.db
-reports/
-*.docx
 *.png
 *.jpg
 *.jpeg
