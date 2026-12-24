@@ -88,18 +88,9 @@ public class LoanController {
 
     @PutMapping("/{id}")
     public ResponseEntity<LoanDTO> update(@PathVariable Long id, @RequestBody LoanDTO dto) {
-        Optional<Loan> opt = loanService.findById(id);
-        if (opt.isEmpty()) {
-            return ResponseEntity.notFound().build();
-        }
-        Loan loan = opt.get();
-        if (dto.getDueDate() != null) {
-            loan.setDueDate(dto.getDueDate());
-        }
-        if (dto.getStatus() != null) {
-            loan.setStatus(dto.getStatus());
-        }
-        return ResponseEntity.ok(toDto(loanService.save(loan)));
+        return loanService.update(id, dto.getDueDate(), dto.getStatus())
+                .map(loan -> ResponseEntity.ok(toDto(loan)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{id}")

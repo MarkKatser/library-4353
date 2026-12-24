@@ -1,12 +1,15 @@
 package com.katzer.library.service.impl;
 
+import com.katzer.library.entity.Book;
 import com.katzer.library.entity.Loan;
 import com.katzer.library.entity.LoanStatus;
+import com.katzer.library.repository.BookRepository;
 import com.katzer.library.repository.LoanRepository;
 import com.katzer.library.service.LoanService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,9 +18,11 @@ import java.util.Optional;
 public class LoanServiceImpl implements LoanService {
 
     private final LoanRepository loanRepository;
+    private final BookRepository bookRepository;
 
-    public LoanServiceImpl(LoanRepository loanRepository) {
+    public LoanServiceImpl(LoanRepository loanRepository, BookRepository bookRepository) {
         this.loanRepository = loanRepository;
+        this.bookRepository = bookRepository;
     }
 
     @Override
@@ -33,6 +38,30 @@ public class LoanServiceImpl implements LoanService {
     @Override
     public Loan save(Loan loan) {
         return loanRepository.save(loan);
+    }
+
+    @Override
+    public Optional<Loan> update(Long id, LocalDateTime dueDate, LoanStatus status) {
+        Optional<Loan> opt = loanRepository.findById(id);
+        if (opt.isEmpty()) {
+            return Optional.empty();
+        }
+        Loan loan = opt.get();
+        if (dueDate != null) {
+            loan.setDueDate(dueDate);
+        }
+        if (status != null) {
+            if (loan.getStatus() == LoanStatus.ACTIVE && status == LoanStatus.RETURNED) {
+                loan.setStatus(LoanStatus.RETURNED);
+                loan.setReturnDate(LocalDateTime.now());
+                Book book = loan.getBook();
+                book.setAvailableCopies(book.getAvailableCopies() + 1);
+                bookRepository.save(book);
+            } else {
+                loan.setStatus(status);
+            }
+        }
+        return Optional.of(loanRepository.save(loan));
     }
 
     @Override
